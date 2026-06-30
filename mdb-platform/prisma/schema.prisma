@@ -1,0 +1,762 @@
+// MDB Platform - Complete Database Schema
+// Version: 1.0.0
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUTHENTICATION
+// ============================================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?
+  password      String?
+  image         String?
+  phone         String?
+  jobTitle      String?
+  department    String?
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  roles          UserRole[]
+  sessions       Session[]
+  accounts       Account[]
+  workOrders     WorkOrder[]       @relation("CreatedBy")
+  engineerOrders WorkOrderEngineer[]
+  packingSlips   PackingSlip[]     @relation("CreatedBy")
+  intakeForms    IntakeForm[]      @relation("CreatedBy")
+  inspections    WorkplaceInspection[] @relation("CreatedBy")
+  expenses       ExpenseClaim[]    @relation("CreatedBy")
+  leaveRequests  LeaveRequest[]    @relation("CreatedBy")
+  internalNotes  InternalNote[]    @relation("CreatedBy")
+  tasks          Task[]            @relation("CreatedBy")
+  assignedTasks  Task[]            @relation("AssignedTo")
+  auditLogs      AuditLog[]
+  approvedLeave  LeaveRequest[]    @relation("ApprovedBy")
+
+  @@map("users")
+}
+
+model Role {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  displayName String
+  description String?
+  createdAt   DateTime   @default(now())
+
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId    String
+  roleId    String
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ============================================================
+// CUSTOMERS & PROFILES
+// ============================================================
+
+model Customer {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique // e.g. "AX", "FI", "MC"
+  displayName String
+  address     String?
+  city        String?
+  postalCode  String?
+  country     String   @default("NL")
+  phone       String?
+  email       String?
+  website     String?
+  vatNumber   String?
+  kvkNumber   String?
+  contactName String?
+  contactEmail String?
+  contactPhone String?
+  isActive    Boolean  @default(true)
+  notes       String?  @db.Text
+  logoPath    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  profile      CustomerProfile?
+  workOrders   WorkOrder[]
+  packingSlips PackingSlip[]
+
+  @@map("customers")
+}
+
+model CustomerProfile {
+  id          String   @id @default(cuid())
+  customerId  String   @unique
+  profileType String   // "M-Cube", "Axians", "First Impression", etc.
+  formSchema  Json     // Dynamic form field definitions
+  pdfTemplate String?  // Template name
+  colorPrimary String? @default("#1a4fff")
+  colorSecondary String? @default("#ffffff")
+  requiresSignature Boolean @default(true)
+  requiresPhotos    Boolean @default(false)
+  requiresHardware  Boolean @default(true)
+  requiresMaterials Boolean @default(true)
+  extraFields Json?    // Additional customer-specific fields
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("customer_profiles")
+}
+
+// ============================================================
+// WORK ORDERS
+// ============================================================
+
+model WorkOrder {
+  id              String          @id @default(cuid())
+  orderNumber     String          @unique // e.g. "AX-WB-000015"
+  customerId      String
+  createdById     String
+  status          WorkOrderStatus @default(DRAFT)
+  priority        Priority        @default(NORMAL)
+
+  // Project Info
+  projectName     String
+  projectLocation String?
+  projectAddress  String?
+  projectCity     String?
+  description     String?         @db.Text
+  scheduledDate   DateTime?
+  completedAt     DateTime?
+
+  // Contact
+  contactName     String?
+  contactPhone    String?
+  contactEmail    String?
+
+  // Dynamic form data per customer profile
+  formData        Json            @default("{}")
+
+  // Extra Work
+  hasExtraWork    Boolean         @default(false)
+  extraWorkDescription String?    @db.Text
+  extraWorkApproved Boolean       @default(false)
+  extraWorkApprovedBy String?
+
+  // Signatures
+  clientSignature  String?        @db.Text // Base64
+  engineerSignature String?       @db.Text // Base64
+  signedAt         DateTime?
+
+  // PDF
+  pdfPath         String?
+  pdfGeneratedAt  DateTime?
+  qrCode          String?
+
+  // Revision
+  revisionNumber  Int             @default(0)
+  parentOrderId   String?
+  isRevision      Boolean         @default(false)
+
+  // Autosave
+  lastSavedAt     DateTime?
+  isDraft         Boolean         @default(true)
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  customer        Customer        @relation(fields: [customerId], references: [id])
+  createdBy       User            @relation("CreatedBy", fields: [createdById], references: [id])
+  engineers       WorkOrderEngineer[]
+  hours           WorkOrderHours[]
+  hardware        WorkOrderHardware[]
+  materials       WorkOrderMaterial[]
+  attachments     Attachment[]    @relation("WorkOrderAttachments")
+  photos          Photo[]
+  tasks           Task[]          @relation("WorkOrderTasks")
+  internalNotes   InternalNote[]  @relation("WorkOrderNotes")
+  auditLog        AuditLog[]      @relation("WorkOrderAudit")
+  parentOrder     WorkOrder?      @relation("Revisions", fields: [parentOrderId], references: [id])
+  revisions       WorkOrder[]     @relation("Revisions")
+
+  @@index([customerId])
+  @@index([status])
+  @@index([createdById])
+  @@index([scheduledDate])
+  @@map("work_orders")
+}
+
+model WorkOrderEngineer {
+  id          String   @id @default(cuid())
+  workOrderId String
+  userId      String
+  isPrimary   Boolean  @default(false)
+  addedAt     DateTime @default(now())
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([workOrderId, userId])
+  @@map("work_order_engineers")
+}
+
+model WorkOrderHours {
+  id          String    @id @default(cuid())
+  workOrderId String
+  date        DateTime  @default(now())
+  startTime   String?   // "08:00"
+  endTime     String?   // "17:00"
+  hoursWorked Decimal   @db.Decimal(5, 2)
+  travelTime  Decimal   @default(0) @db.Decimal(5, 2)
+  kilometers  Decimal   @default(0) @db.Decimal(8, 2)
+  hotel       Boolean   @default(false)
+  hotelCost   Decimal?  @db.Decimal(8, 2)
+  notes       String?
+  engineerId  String?
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@map("work_order_hours")
+}
+
+model WorkOrderHardware {
+  id           String   @id @default(cuid())
+  workOrderId  String
+  name         String
+  brand        String?
+  model        String?
+  serialNumber String?
+  quantity     Int      @default(1)
+  location     String?
+  notes        String?
+  isInstalled  Boolean  @default(false)
+  isReplaced   Boolean  @default(false)
+  warrantyExpiry DateTime?
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@map("work_order_hardware")
+}
+
+model WorkOrderMaterial {
+  id          String  @id @default(cuid())
+  workOrderId String
+  name        String
+  articleCode String?
+  quantity    Decimal @db.Decimal(10, 3)
+  unit        String  @default("pcs")
+  notes       String?
+  fromStock   Boolean @default(true)
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@map("work_order_materials")
+}
+
+// ============================================================
+// PACKING SLIPS
+// ============================================================
+
+model PackingSlip {
+  id          String            @id @default(cuid())
+  slipNumber  String            @unique // e.g. "AX-PAK-000001"
+  customerId  String
+  createdById String
+  status      PackingSlipStatus @default(DRAFT)
+
+  projectName    String
+  projectNumber  String?
+  deliveryDate   DateTime?
+  deliveryAddress String?
+
+  notes         String?   @db.Text
+  pdfPath       String?
+  pdfGeneratedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  createdBy   User        @relation("CreatedBy", fields: [createdById], references: [id])
+  items       PackingSlipItem[]
+  attachments Attachment[] @relation("PackingSlipAttachments")
+  auditLog    AuditLog[]  @relation("PackingSlipAudit")
+
+  @@index([customerId])
+  @@index([status])
+  @@map("packing_slips")
+}
+
+model PackingSlipItem {
+  id           String  @id @default(cuid())
+  packingSlipId String
+  name         String
+  articleCode  String?
+  quantity     Decimal @db.Decimal(10, 3)
+  unit         String  @default("pcs")
+  serialNumber String?
+  notes        String?
+  isChecked    Boolean @default(false)
+  sortOrder    Int     @default(0)
+
+  packingSlip PackingSlip @relation(fields: [packingSlipId], references: [id], onDelete: Cascade)
+
+  @@map("packing_slip_items")
+}
+
+// ============================================================
+// PLUS INTAKE FORMS
+// ============================================================
+
+model IntakeForm {
+  id          String       @id @default(cuid())
+  formNumber  String       @unique
+  createdById String
+  status      FormStatus   @default(DRAFT)
+
+  // Site info
+  siteName     String
+  siteAddress  String?
+  contactName  String?
+  contactPhone String?
+
+  // Form data (dynamic based on intake type)
+  formType     String       // "eValue8", "Viewie", "M-Cube", etc.
+  formData     Json         @default("{}")
+
+  // Completion
+  completedAt  DateTime?
+  signature    String?      @db.Text
+
+  notes        String?      @db.Text
+  pdfPath      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy   User         @relation("CreatedBy", fields: [createdById], references: [id])
+  attachments Attachment[] @relation("IntakeAttachments")
+  auditLog    AuditLog[]   @relation("IntakeAudit")
+
+  @@map("intake_forms")
+}
+
+// ============================================================
+// WORKPLACE INSPECTIONS
+// ============================================================
+
+model WorkplaceInspection {
+  id          String     @id @default(cuid())
+  formNumber  String     @unique
+  createdById String
+  status      FormStatus @default(DRAFT)
+
+  location    String
+  department  String?
+  inspectorName String?
+  inspectionDate DateTime @default(now())
+
+  formData    Json       @default("{}")
+
+  findings    String?    @db.Text
+  actions     String?    @db.Text
+  completedAt DateTime?
+  signature   String?    @db.Text
+
+  riskLevel   RiskLevel  @default(LOW)
+  pdfPath     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy   User         @relation("CreatedBy", fields: [createdById], references: [id])
+  attachments Attachment[] @relation("InspectionAttachments")
+  photos      Photo[]      @relation("InspectionPhotos")
+  auditLog    AuditLog[]   @relation("InspectionAudit")
+
+  @@map("workplace_inspections")
+}
+
+// ============================================================
+// EXPENSE CLAIMS
+// ============================================================
+
+model ExpenseClaim {
+  id          String        @id @default(cuid())
+  claimNumber String        @unique
+  createdById String
+  status      ExpenseStatus @default(DRAFT)
+
+  description  String
+  claimDate    DateTime      @default(now())
+  totalAmount  Decimal       @db.Decimal(10, 2)
+  currency     String        @default("EUR")
+
+  notes        String?       @db.Text
+  pdfPath      String?
+
+  approvedById String?
+  approvedAt   DateTime?
+  rejectedReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy   User           @relation("CreatedBy", fields: [createdById], references: [id])
+  items       ExpenseItem[]
+  attachments Attachment[]   @relation("ExpenseAttachments")
+  auditLog    AuditLog[]     @relation("ExpenseAudit")
+
+  @@map("expense_claims")
+}
+
+model ExpenseItem {
+  id             String      @id @default(cuid())
+  expenseClaimId String
+  category       String      // "Travel", "Hotel", "Food", "Tools", "Other"
+  description    String
+  amount         Decimal     @db.Decimal(10, 2)
+  date           DateTime
+  receiptPath    String?
+  notes          String?
+
+  expenseClaim ExpenseClaim @relation(fields: [expenseClaimId], references: [id], onDelete: Cascade)
+
+  @@map("expense_items")
+}
+
+// ============================================================
+// LEAVE REQUESTS
+// ============================================================
+
+model LeaveRequest {
+  id          String      @id @default(cuid())
+  requestNumber String    @unique
+  createdById String
+  status      LeaveStatus @default(PENDING)
+
+  leaveType   String      // "Vacation", "Sick", "Personal", "Training", "Other"
+  startDate   DateTime
+  endDate     DateTime
+  totalDays   Decimal     @db.Decimal(5, 1)
+  reason      String?     @db.Text
+
+  approvedById String?
+  approvedAt   DateTime?
+  rejectedReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy  User @relation("CreatedBy", fields: [createdById], references: [id])
+  approvedBy User? @relation("ApprovedBy", fields: [approvedById], references: [id])
+  auditLog   AuditLog[] @relation("LeaveAudit")
+
+  @@map("leave_requests")
+}
+
+// ============================================================
+// INTERNAL NOTES
+// ============================================================
+
+model InternalNote {
+  id          String   @id @default(cuid())
+  createdById String
+  workOrderId String?
+  title       String
+  content     String   @db.Text
+  isPinned    Boolean  @default(false)
+  isPrivate   Boolean  @default(false)
+  tags        String[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy User       @relation("CreatedBy", fields: [createdById], references: [id])
+  workOrder WorkOrder? @relation("WorkOrderNotes", fields: [workOrderId], references: [id])
+
+  @@index([createdById])
+  @@map("internal_notes")
+}
+
+// ============================================================
+// TASKS
+// ============================================================
+
+model Task {
+  id           String     @id @default(cuid())
+  createdById  String
+  assignedToId String?
+  workOrderId  String?
+
+  title        String
+  description  String?    @db.Text
+  status       TaskStatus @default(TODO)
+  priority     Priority   @default(NORMAL)
+
+  dueDate      DateTime?
+  completedAt  DateTime?
+
+  tags         String[]   @default([])
+  sortOrder    Int        @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy  User       @relation("CreatedBy", fields: [createdById], references: [id])
+  assignedTo User?      @relation("AssignedTo", fields: [assignedToId], references: [id])
+  workOrder  WorkOrder? @relation("WorkOrderTasks", fields: [workOrderId], references: [id])
+
+  @@index([assignedToId])
+  @@index([status])
+  @@map("tasks")
+}
+
+// ============================================================
+// ATTACHMENTS & PHOTOS
+// ============================================================
+
+model Attachment {
+  id          String   @id @default(cuid())
+  filename    String
+  originalName String
+  mimeType    String
+  size        Int      // bytes
+  path        String
+  uploadedById String?
+
+  // Polymorphic relations
+  workOrderId   String?
+  packingSlipId String?
+  intakeFormId  String?
+  inspectionId  String?
+  expenseClaimId String?
+
+  createdAt DateTime @default(now())
+
+  workOrder    WorkOrder?    @relation("WorkOrderAttachments", fields: [workOrderId], references: [id])
+  packingSlip  PackingSlip?  @relation("PackingSlipAttachments", fields: [packingSlipId], references: [id])
+  intakeForm   IntakeForm?   @relation("IntakeAttachments", fields: [intakeFormId], references: [id])
+  inspection   WorkplaceInspection? @relation("InspectionAttachments", fields: [inspectionId], references: [id])
+  expenseClaim ExpenseClaim? @relation("ExpenseAttachments", fields: [expenseClaimId], references: [id])
+
+  @@map("attachments")
+}
+
+model Photo {
+  id          String   @id @default(cuid())
+  workOrderId String?
+  inspectionId String?
+  filename    String
+  originalName String
+  path        String
+  caption     String?
+  sortOrder   Int      @default(0)
+  takenAt     DateTime?
+
+  createdAt DateTime @default(now())
+
+  workOrder  WorkOrder?           @relation(fields: [workOrderId], references: [id])
+  inspection WorkplaceInspection? @relation("InspectionPhotos", fields: [inspectionId], references: [id])
+
+  @@map("photos")
+}
+
+// ============================================================
+// AUDIT LOG
+// ============================================================
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String   // "CREATE", "UPDATE", "DELETE", "VIEW", "EXPORT"
+  entityType  String   // "WorkOrder", "PackingSlip", etc.
+  entityId    String
+  description String?
+  oldData     Json?
+  newData     Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  // Polymorphic relations
+  workOrderId   String?
+  packingSlipId String?
+  intakeFormId  String?
+  inspectionId  String?
+  expenseId     String?
+  leaveId       String?
+
+  user         User?        @relation(fields: [userId], references: [id])
+  workOrder    WorkOrder?   @relation("WorkOrderAudit", fields: [workOrderId], references: [id])
+  packingSlip  PackingSlip? @relation("PackingSlipAudit", fields: [packingSlipId], references: [id])
+  intakeForm   IntakeForm?  @relation("IntakeAudit", fields: [intakeFormId], references: [id])
+  inspection   WorkplaceInspection? @relation("InspectionAudit", fields: [inspectionId], references: [id])
+  expenseClaim ExpenseClaim? @relation("ExpenseAudit", fields: [expenseId], references: [id])
+  leaveRequest LeaveRequest? @relation("LeaveAudit", fields: [leaveId], references: [id])
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  type      String   @default("string") // "string", "number", "boolean", "json"
+  group     String   @default("general")
+  label     String?
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+// ============================================================
+// SEQUENCES (for order numbering)
+// ============================================================
+
+model Sequence {
+  id         String   @id @default(cuid())
+  prefix     String   @unique // "AX-WB", "FI-PAK", etc.
+  current    Int      @default(0)
+  padLength  Int      @default(6)
+  updatedAt  DateTime @updatedAt
+
+  @@map("sequences")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum WorkOrderStatus {
+  DRAFT
+  SUBMITTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  APPROVED
+  INVOICED
+  CANCELLED
+}
+
+enum PackingSlipStatus {
+  DRAFT
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum FormStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  APPROVED
+  ARCHIVED
+}
+
+enum ExpenseStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}

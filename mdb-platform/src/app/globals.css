@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-inter: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-200 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-300;
+  }
+
+  /* Print styles */
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    body {
+      background: white;
+    }
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply flex h-screen overflow-hidden;
+  }
+
+  .page-content {
+    @apply flex-1 overflow-y-auto;
+  }
+
+  .page-body {
+    @apply p-6 space-y-6;
+  }
+
+  .form-section {
+    @apply space-y-4;
+  }
+
+  .form-row {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+  }
+
+  .form-row-3 {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-3;
+  }
+
+  /* Status indicators */
+  .status-dot {
+    @apply h-2 w-2 rounded-full inline-block;
+  }
+
+  /* Signature canvas */
+  .signature-canvas {
+    @apply touch-none border border-slate-200 rounded-lg bg-white w-full;
+  }
+
+  /* Drag and drop upload */
+  .upload-zone {
+    @apply border-2 border-dashed border-slate-200 rounded-xl p-8 text-center transition-colors;
+  }
+  .upload-zone:hover,
+  .upload-zone.dragging {
+    @apply border-mdb-400 bg-mdb-50;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .grid-cols-auto-fill-300 {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  /* Inter font utilities */
+  .font-numeric {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
