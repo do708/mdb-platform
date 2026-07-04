@@ -36,7 +36,6 @@ export async function GET() {
   }
 }
 
-export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {
