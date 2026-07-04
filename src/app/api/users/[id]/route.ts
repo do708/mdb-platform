@@ -88,7 +88,13 @@ export async function DELETE(_req: NextRequest, { params }: RouteParams) {
     const user = await prisma.user.findUnique({ where: { id }, select: { email: true } });
     if (!user) return NextResponse.json({ success: false, error: "Gebruiker niet gevonden" }, { status: 404 });
 
-    await prisma.user.delete({ where: { id } });
+    // Verwijder gerelateerde records eerst
+    await prisma.$transaction([
+      prisma.userRole.deleteMany({ where: { userId: id } }),
+      prisma.session.deleteMany({ where: { userId: id } }),
+      prisma.workOrderEngineer.deleteMany({ where: { engineerId: id } }),
+      prisma.user.delete({ where: { id } }),
+    ]);
 
     await createAuditLog({
       userId: session.user.id,

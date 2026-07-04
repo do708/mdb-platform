@@ -1,18 +1,16 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
-import SignatureCanvas from "react-signature-canvas";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { RotateCcw, Check, Pen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MDBButton } from "./MDBButton";
 
 interface MDBSignatureProps {
-  value?: string; // base64 data URL
+  value?: string;
   onChange?: (value: string | null) => void;
   label?: string;
   required?: boolean;
   disabled?: boolean;
-  width?: number;
   height?: number;
   className?: string;
   error?: string;
@@ -28,42 +26,122 @@ export function MDBSignature({
   className,
   error,
 }: MDBSignatureProps) {
-  const sigRef = useRef<SignatureCanvas>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [isSigned, setIsSigned] = useState(false);
-  const [isLocked, setIsLocked] = useState(!!value);
+  const [isLocked, setIsLocked] = useState(false);
+  const lastPos = useRef<{ x: number; y: number } | null>(null);
 
+  const getCtx = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    return ctx;
+  };
+
+  const getPos = (e: MouseEvent | Touch, canvas: HTMLCanvasElement) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (("clientX" in e ? e.clientX : e.clientX) - rect.left) * scaleX,
+      y: (("clientY" in e ? e.clientY : e.clientY) - rect.top) * scaleY,
+    };
+  };
+
+  // Load existing signature
   useEffect(() => {
-    if (value && sigRef.current) {
-      sigRef.current.fromDataURL(value);
-      setIsSigned(true);
-      setIsLocked(true);
+    if (value && canvasRef.current) {
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvasRef.current?.getContext("2d");
+        if (ctx && canvasRef.current) {
+          ctx.drawImage(img, 0, 0);
+          setIsSigned(true);
+          setIsLocked(true);
+        }
+      };
+      img.src = value;
     }
   }, []);
 
+  const startDraw = useCallback((x: number, y: number) => {
+    if (disabled || isLocked) return;
+    setIsDrawing(true);
+    lastPos.current = { x, y };
+  }, [disabled, isLocked]);
+
+  const draw = useCallback((x: number, y: number) => {
+    if (!isDrawing || !lastPos.current) return;
+    const ctx = getCtx();
+    if (!ctx) return;
+    ctx.beginPath();
+    ctx.moveTo(lastPos.current.x, lastPos.current.y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    lastPos.current = { x, y };
+    setIsSigned(true);
+  }, [isDrawing]);
+
+  const endDraw = useCallback(() => {
+    setIsDrawing(false);
+    lastPos.current = null;
+  }, []);
+
+  // Mouse events
+  const onMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const pos = getPos(e.nativeEvent, e.currentTarget);
+    startDraw(pos.x, pos.y);
+  };
+  const onMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!isDrawing) return;
+    const pos = getPos(e.nativeEvent, e.currentTarget);
+    draw(pos.x, pos.y);
+  };
+
+  // Touch events
+  const onTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const pos = getPos(touch, e.currentTarget);
+    startDraw(pos.x, pos.y);
+  };
+  const onTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    if (!isDrawing) return;
+    const touch = e.touches[0];
+    const pos = getPos(touch, e.currentTarget);
+    draw(pos.x, pos.y);
+  };
+
   const handleClear = () => {
-    sigRef.current?.clear();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
     setIsSigned(false);
     setIsLocked(false);
     onChange?.(null);
   };
 
   const handleConfirm = () => {
-    if (!sigRef.current || sigRef.current.isEmpty()) return;
-    const dataUrl = sigRef.current.toDataURL("image/png");
+    const canvas = canvasRef.current;
+    if (!canvas || !isSigned) return;
+    const dataUrl = canvas.toDataURL("image/png");
     onChange?.(dataUrl);
     setIsLocked(true);
-  };
-
-  const handleEnd = () => {
-    setIsSigned(!sigRef.current?.isEmpty());
   };
 
   return (
     <div className={cn("space-y-2", className)}>
       {label && (
         <label className="text-sm font-medium text-slate-700">
-          {label}
-          {required && <span className="ml-1 text-danger-500">*</span>}
+          {label}{required && <span className="ml-1 text-danger-500">*</span>}
         </label>
       )}
 
@@ -76,23 +154,25 @@ export function MDBSignature({
         )}
         style={{ height }}
       >
-        {/* Watermark line */}
         {!isLocked && (
           <div className="pointer-events-none absolute inset-x-6 bottom-6 border-b-2 border-dashed border-slate-200" />
         )}
 
-        <SignatureCanvas
-          ref={sigRef}
-          penColor="#1e293b"
-          canvasProps={{
-            width: "100%",
-            height,
-            className: cn("w-full", (disabled || isLocked) && "pointer-events-none"),
-          }}
-          onEnd={handleEnd}
+        <canvas
+          ref={canvasRef}
+          width={800}
+          height={height}
+          className="w-full h-full touch-none"
+          style={{ cursor: disabled || isLocked ? "default" : "crosshair" }}
+          onMouseDown={onMouseDown}
+          onMouseMove={onMouseMove}
+          onMouseUp={endDraw}
+          onMouseLeave={endDraw}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={endDraw}
         />
 
-        {/* Locked overlay */}
         {isLocked && (
           <div className="absolute top-2 right-2">
             <div className="flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5">
@@ -102,46 +182,32 @@ export function MDBSignature({
           </div>
         )}
 
-        {/* Empty prompt */}
         {!isSigned && !isLocked && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="flex flex-col items-center gap-2 text-slate-300">
               <Pen className="h-6 w-6" />
-              <span className="text-xs">Teken hier</span>
+              <span className="text-xs">Teken hier met vinger of muis</span>
             </div>
           </div>
         )}
       </div>
 
-      {/* Actions */}
       {!disabled && (
         <div className="flex items-center gap-2">
           {!isLocked && isSigned && (
-            <MDBButton
-              variant="primary"
-              size="sm"
-              leftIcon={<Check />}
-              onClick={handleConfirm}
-            >
+            <MDBButton variant="primary" size="sm" leftIcon={<Check />} type="button" onClick={handleConfirm}>
               Bevestigen
             </MDBButton>
           )}
           {(isSigned || isLocked) && (
-            <MDBButton
-              variant="ghost"
-              size="sm"
-              leftIcon={<RotateCcw />}
-              onClick={handleClear}
-            >
+            <MDBButton variant="ghost" size="sm" leftIcon={<RotateCcw />} type="button" onClick={handleClear}>
               Opnieuw
             </MDBButton>
           )}
         </div>
       )}
 
-      {error && (
-        <p className="text-xs text-danger-600">{error}</p>
-      )}
+      {error && <p className="text-xs text-danger-600">{error}</p>}
     </div>
   );
 }

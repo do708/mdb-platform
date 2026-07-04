@@ -20,15 +20,34 @@ import {
 } from "@/lib/utils";
 import type { WorkOrderStatus } from "@/types";
 
+const WORKFLOW_STAPPEN = [
+  { status: "NEW_REQUEST",         label: "Nieuwe aanvraag",     icon: "📩" },
+  { status: "CONTACT_MADE",        label: "Contact opgenomen",   icon: "📞" },
+  { status: "APPOINTMENT_PLANNED", label: "Afspraak gepland",    icon: "📅" },
+  { status: "WAITING_FOR_CLIENT",  label: "Wachten op klant",    icon: "⏳" },
+  { status: "SCHEDULED",           label: "Gepland",             icon: "🚛" },
+  { status: "IN_PROGRESS",         label: "In uitvoering",       icon: "🔧" },
+  { status: "WERKBON_MISSING",     label: "Werkbon ontbreekt",   icon: "📝" },
+  { status: "WERKBON_RECEIVED",    label: "Werkbon ontvangen",   icon: "✅" },
+  { status: "READY_FOR_INVOICE",   label: "Gereed voor factuur", icon: "💰" },
+  { status: "INVOICED",            label: "Gefactureerd",        icon: "📤" },
+  { status: "PAID",                label: "Betaald",             icon: "💳" },
+];
+
 const STATUS_TRANSITIONS: Record<WorkOrderStatus, WorkOrderStatus[]> = {
-  DRAFT: ["SUBMITTED", "CANCELLED"],
-  SUBMITTED: ["SCHEDULED", "IN_PROGRESS", "CANCELLED"],
-  SCHEDULED: ["IN_PROGRESS", "CANCELLED"],
-  IN_PROGRESS: ["COMPLETED", "CANCELLED"],
-  COMPLETED: ["APPROVED", "IN_PROGRESS"],
-  APPROVED: ["INVOICED"],
-  INVOICED: [],
-  CANCELLED: ["DRAFT"],
+  DRAFT:                ["NEW_REQUEST", "CANCELLED"],
+  NEW_REQUEST:          ["CONTACT_MADE", "CANCELLED"],
+  CONTACT_MADE:         ["APPOINTMENT_PLANNED", "WAITING_FOR_CLIENT", "CANCELLED"],
+  APPOINTMENT_PLANNED:  ["WAITING_FOR_CLIENT", "SCHEDULED", "CANCELLED"],
+  WAITING_FOR_CLIENT:   ["APPOINTMENT_PLANNED", "SCHEDULED", "CANCELLED"],
+  SCHEDULED:            ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS:          ["WERKBON_MISSING", "WERKBON_RECEIVED", "CANCELLED"],
+  WERKBON_MISSING:      ["WERKBON_RECEIVED", "IN_PROGRESS"],
+  WERKBON_RECEIVED:     ["READY_FOR_INVOICE"],
+  READY_FOR_INVOICE:    ["INVOICED"],
+  INVOICED:             ["PAID"],
+  PAID:                 [],
+  CANCELLED:            ["NEW_REQUEST"],
 };
 
 type Tab = "details" | "hours" | "hardware" | "materials" | "photos" | "attachments" | "notes" | "tasks" | "history";
@@ -86,12 +105,26 @@ interface WorkOrderDetailClientProps {
   canManage: boolean;
 }
 
-export function WorkOrderDetailClient({ workOrder, canManage }: WorkOrderDetailClientProps) {
+export function WorkOrderDetailClient({ workOrder, canManage, currentUserId }: WorkOrderDetailClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("details");
   const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<WorkOrderStatus | null>(null);
   const [isPdfLoading, setIsPdfLoading] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const deleteWorkOrder = async () => {
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/workorders/${workOrder.id}`, { method: "DELETE" });
+      const result = await res.json();
+      if (!res.ok || !result.success) { toast.error(result.error ?? "Fout bij verwijderen"); return; }
+      toast.success("Werkbon verwijderd");
+      router.push("/workorders");
+    } catch { toast.error("Verbindingsfout"); }
+    finally { setIsDeleting(false); }
+  };
 
   const availableTransitions = STATUS_TRANSITIONS[workOrder.status] ?? [];
 
@@ -186,6 +219,13 @@ export function WorkOrderDetailClient({ workOrder, canManage }: WorkOrderDetailC
                   Bewerken
                 </MDBButton>
               )}
+              <MDBButton
+                variant="danger-ghost"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                Verwijderen
+              </MDBButton>
               {availableTransitions.length > 0 && (
                 <div className="relative">
                   <MDBButton
@@ -216,6 +256,64 @@ export function WorkOrderDetailClient({ workOrder, canManage }: WorkOrderDetailC
             <p className="mt-0.5 text-sm font-semibold text-slate-900">{item.value}</p>
           </div>
         ))}
+      </div>
+
+      {/* Workflow statusbalk */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Workflow status</p>
+        <div className="flex items-center gap-1 overflow-x-auto pb-1">
+          {WORKFLOW_STAPPEN.map((stap, idx) => {
+            const stapStatussen = WORKFLOW_STAPPEN.map(s => s.status);
+            const huidigIdx = stapStatussen.indexOf(workOrder.status);
+            const stapIdx = stapStatussen.indexOf(stap.status);
+            const isHuidig = stap.status === workOrder.status;
+            const isGeweest = huidigIdx > stapIdx;
+            const isKlikbaar = canManage && (
+              availableTransitions.includes(stap.status as WorkOrderStatus)
+            );
+
+            return (
+              <div key={stap.status} className="flex items-center shrink-0">
+                <button
+                  type="button"
+                  disabled={!isKlikbaar}
+                  onClick={() => isKlikbaar && setConfirmStatus(stap.status as WorkOrderStatus)}
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-lg px-2.5 py-2 text-center transition-all min-w-[72px]",
+                    isHuidig ? "bg-mdb-600 text-white shadow-md scale-105" :
+                    isGeweest ? "bg-mdb-100 text-mdb-700" :
+                    isKlikbaar ? "border border-dashed border-slate-300 text-slate-500 hover:border-mdb-400 hover:text-mdb-600 cursor-pointer" :
+                    "text-slate-300 cursor-default"
+                  )}
+                  title={isKlikbaar ? `Zet op "${stap.label}"` : stap.label}
+                >
+                  <span className="text-lg">{stap.icon}</span>
+                  <span className="text-xs font-medium leading-tight">{stap.label}</span>
+                </button>
+                {idx < WORKFLOW_STAPPEN.length - 1 && (
+                  <div className={cn("h-0.5 w-4 shrink-0 mx-0.5", isGeweest || isHuidig ? "bg-mdb-400" : "bg-slate-200")} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Snelle status knoppen voor alle mogelijke volgende stappen */}
+        {availableTransitions.length > 1 && (
+          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
+            <p className="text-xs text-slate-400 w-full">Volgende stap:</p>
+            {availableTransitions.map(s => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setConfirmStatus(s)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-mdb-200 bg-mdb-50 px-3 py-1 text-xs font-medium text-mdb-700 hover:bg-mdb-100 transition-colors"
+              >
+                {WORKFLOW_STAPPEN.find(w => w.status === s)?.icon} {STATUS_LABELS[s]}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
@@ -526,6 +624,17 @@ export function WorkOrderDetailClient({ workOrder, canManage }: WorkOrderDetailC
           isLoading={isChangingStatus}
         />
       )}
+
+      <MDBConfirm
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={deleteWorkOrder}
+        title="Werkbon verwijderen"
+        description={`Weet je zeker dat je werkbon ${workOrder.orderNumber} wilt verwijderen? Dit kan niet ongedaan worden gemaakt.`}
+        confirmLabel="Verwijderen"
+        variant="danger"
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

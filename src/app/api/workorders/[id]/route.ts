@@ -257,15 +257,21 @@ export async function DELETE(_req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Niet ingelogd" }, { status: 401 });
     }
 
-    const roles = session.user.roles as UserRole[];
-    if (!isAdmin(roles)) {
-      return NextResponse.json({ success: false, error: "Geen toegang" }, { status: 403 });
-    }
-
     const { id } = await params;
-    const existing = await prisma.workOrder.findUnique({ where: { id } });
+    const existing = await prisma.workOrder.findUnique({
+      where: { id },
+      select: { orderNumber: true, createdById: true },
+    });
     if (!existing) {
       return NextResponse.json({ success: false, error: "Werkbon niet gevonden" }, { status: 404 });
+    }
+
+    // Admins/office mogen alles verwijderen, engineers alleen hun eigen werkbonnen
+    const roles = session.user.roles as UserRole[];
+    const isAdminOrOffice = isAdmin(roles) || isOffice(roles);
+    const isOwnWorkOrder = existing.createdById === session.user.id;
+    if (!isAdminOrOffice && !isOwnWorkOrder) {
+      return NextResponse.json({ success: false, error: "Geen toegang" }, { status: 403 });
     }
 
     await prisma.workOrder.delete({ where: { id } });

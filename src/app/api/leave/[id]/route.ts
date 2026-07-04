@@ -65,3 +65,22 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: false, error: "Interne serverfout" }, { status: 500 });
   }
 }
+
+export async function DELETE(_req: NextRequest, { params }: RouteParams) {
+  try {
+    const session = await auth();
+    if (!session?.user) return NextResponse.json({ success: false, error: "Niet ingelogd" }, { status: 401 });
+
+    const { id } = await params;
+
+    const existing = await prisma.leaveRequest.findUnique({ where: { id } });
+    if (!existing) return NextResponse.json({ success: false, error: "Niet gevonden" }, { status: 404 });
+
+    await prisma.leaveRequest.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("DELETE /api/leave/[id]:", error);
+    return NextResponse.json({ success: false, error: "Serverfout" }, { status: 500 });
+  }
+}

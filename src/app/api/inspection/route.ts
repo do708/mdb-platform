@@ -4,6 +4,9 @@ import { prisma } from "@/lib/db/prisma";
 import { getInspectionNumber } from "@/lib/db/sequences";
 import { z } from "zod";
 
+export const maxDuration = 30;
+export const dynamic = "force-dynamic";
+
 const createSchema = z.object({
   location: z.string().min(1),
   department: z.string().optional(),
@@ -32,6 +35,8 @@ export async function GET() {
     return NextResponse.json({ success: false, error: "Interne serverfout" }, { status: 500 });
   }
 }
+
+export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {

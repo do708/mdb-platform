@@ -55,6 +55,7 @@ const FIXED_ENGINEERS = [
 ];
 
 function getTodayDate() {
+  if (typeof window === "undefined") return "";
   return new Date().toISOString().split("T")[0];
 }
 
@@ -66,8 +67,6 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
   const [photos, setPhotos] = useState<UploadedFile[]>([]);
   const [attachments, setAttachments] = useState<UploadedFile[]>([]);
   const [showExtraWork, setShowExtraWork] = useState(false);
-
-  // Geselecteerde monteurs (namen)
   const [selectedEngineers, setSelectedEngineers] = useState<string[]>([]);
   const [showAndersInput, setShowAndersInput] = useState(false);
   const [andersValue, setAndersValue] = useState("");
@@ -89,9 +88,14 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
       hardware: [],
       materials: [],
       hasExtraWork: false,
-      scheduledDate: getTodayDate(),
+      scheduledDate: "",
     },
   });
+
+  // Datum instellen na mount om hydration mismatch te voorkomen
+  useEffect(() => {
+    setValue("scheduledDate", new Date().toISOString().split("T")[0]);
+  }, [setValue]);
 
   const customerId = watch("customerId");
   const hasExtraWork = watch("hasExtraWork");
@@ -163,7 +167,10 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
 
   return (
     <form
-      onSubmit={handleSubmit((data) => submit(data, false))}
+      onSubmit={handleSubmit((data) => submit(data, false), (errors) => {
+        console.error("Validatie errors:", errors);
+        toast.error("Controleer de verplichte velden");
+      })}
       className="space-y-6"
       noValidate
     >
@@ -215,7 +222,6 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
             id="scheduledDate"
             label="Datum"
             type="date"
-            leftIcon={<CalendarDays />}
             error={errors.scheduledDate?.message}
             {...register("scheduledDate")}
           />
@@ -291,7 +297,7 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
           description="Selecteer de betrokken monteurs"
           border
         />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {FIXED_ENGINEERS.map((name) => (
             <label
               key={name}
@@ -303,7 +309,7 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
             >
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-slate-300 text-mdb-600 focus:ring-mdb-500"
+                className="h-5 w-5 rounded border-slate-300 text-mdb-600 focus:ring-mdb-500"
                 checked={selectedEngineers.includes(name)}
                 onChange={() => toggleEngineer(name)}
               />
@@ -319,7 +325,7 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
           >
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-slate-300 text-mdb-600 focus:ring-mdb-500"
+              className="h-5 w-5 rounded border-slate-300 text-mdb-600 focus:ring-mdb-500"
               checked={showAndersInput}
               onChange={(e) => setShowAndersInput(e.target.checked)}
             />
@@ -448,32 +454,24 @@ export function NewWorkOrderForm({ customers, engineers, currentUserId }: NewWor
         )}
       </MDBCard>
 
-      {/* Handtekeningen */}
+      {/* Handtekening */}
       {selectedCustomer?.profile?.requiresSignature !== false && (
         <MDBCard padding="md">
           <MDBCardHeader
-            title="Handtekeningen"
-            description="Handtekening van de contactpersoon en monteur ter bevestiging"
+            title="Handtekening"
+            description="Handtekening contactpersoon ter bevestiging"
             border
           />
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div className="space-y-3">
+            {watch("contactName") && (
+              <p className="text-sm font-semibold text-slate-700">{watch("contactName")}</p>
+            )}
             <Controller
               control={control}
               name="clientSignature"
               render={({ field }) => (
                 <MDBSignature
-                  label="Handtekening contactpersoon"
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="engineerSignature"
-              render={({ field }) => (
-                <MDBSignature
-                  label="Handtekening monteur"
+                  label={watch("contactName") ? `Handtekening ${watch("contactName")}` : "Handtekening contactpersoon"}
                   value={field.value}
                   onChange={field.onChange}
                 />

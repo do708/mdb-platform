@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth/config";
 import { redirect } from "next/navigation";
-import { Sidebar } from "@/components/layout/Sidebar";
+import { MobileDashboardLayout } from "@/components/layout/MobileDashboardLayout";
 import type { UserRole } from "@/types/auth";
 
 export default async function DashboardLayout({
@@ -15,15 +15,12 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      <Sidebar
-        userRoles={session.user.roles as UserRole[]}
-        userName={session.user.name}
-        userEmail={session.user.email}
-      />
-      <main className="flex-1 overflow-y-auto focus:outline-none">
-        {children}
-      </main>
-    </div>
+    <MobileDashboardLayout
+      userRoles={session.user.roles as UserRole[]}
+      userName={session.user.name}
+      userEmail={session.user.email}
+    >
+      {children}
+    </MobileDashboardLayout>
   );
 }

@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_i92gsCXh6LzDpzLDUBqqdrtvc4EO",
+      "name": "mdbnetworks-platform",
+      "directory": ".",
+      "orgId": "team_HNMLQki6kqV1UmBGykeMZ5lQ"
+    }
+  ]
+}

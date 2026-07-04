@@ -35,9 +35,9 @@ export default async function WorkOrderDetailPage({ params }: Props) {
         orderBy: { isPrimary: "desc" },
       },
       hours: { orderBy: { date: "asc" } },
-      hardware: { orderBy: { createdAt: "asc" } },
-      materials: { orderBy: { createdAt: "asc" } },
-      attachments: { orderBy: { createdAt: "asc" } },
+      hardware: { orderBy: { name: "asc" } },
+      materials: { orderBy: { name: "asc" } },
+      attachments: { orderBy: { id: "asc" } },
       photos: { orderBy: { sortOrder: "asc" } },
       tasks: {
         orderBy: { createdAt: "desc" },

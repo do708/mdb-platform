@@ -43,12 +43,17 @@ export interface PaginationParams {
 
 export type WorkOrderStatus =
   | "DRAFT"
-  | "SUBMITTED"
+  | "NEW_REQUEST"
+  | "CONTACT_MADE"
+  | "APPOINTMENT_PLANNED"
+  | "WAITING_FOR_CLIENT"
   | "SCHEDULED"
   | "IN_PROGRESS"
-  | "COMPLETED"
-  | "APPROVED"
+  | "WERKBON_MISSING"
+  | "WERKBON_RECEIVED"
+  | "READY_FOR_INVOICE"
   | "INVOICED"
+  | "PAID"
   | "CANCELLED";
 
 export type PackingSlipStatus =

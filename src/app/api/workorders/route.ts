@@ -157,16 +157,18 @@ export async function POST(req: NextRequest) {
         await tx.workOrderHours.createMany({
           data: data.hours.map((h) => ({
             workOrderId: wo.id,
-            date: new Date(h.date),
-            startTime: h.startTime,
-            endTime: h.endTime,
-            hoursWorked: h.hoursWorked,
-            travelTime: h.travelTime,
-            kilometers: h.kilometers,
-            hotel: h.hotel,
-            hotelCost: h.hotelCost,
-            notes: h.notes,
-            engineerId: h.engineerId,
+            date: h.date ? new Date(h.date) : new Date(),
+            startTime: h.startTime || null,
+            endTime: h.endTime || null,
+            hoursWorked: h.hoursWorked ?? 0,
+            travelTime: h.travelTime ?? 0,
+            kilometers: h.kilometers ?? 0,
+            hotel: h.hotel ?? false,
+            hotelCost: h.hotelCost ?? null,
+            betaaldParkeren: h.betaaldParkeren ?? false,
+            parkerenBedrag: h.parkerenBedrag ?? null,
+            notes: h.notes || null,
+            engineerId: h.engineerId || null,
           })),
         });
       }

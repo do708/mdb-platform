@@ -55,7 +55,8 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/workorders", label: "Werkbon algemeen" },
       { href: "/intake/plus", label: "PLUS Intake" },
       { href: "/intake/plus-oplevering", label: "PLUS Oplevering" },
-      { href: "/inspection", label: "Werkplek inspectie" },
+      { href: "/intake/evalue8", label: "eValue8 Oplevering" },
+      { href: "/inspection/new", label: "Werkplek inspectie" },
     ],
   },
   {
@@ -150,13 +151,14 @@ export function Sidebar({ userRoles, userName, userEmail }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "flex flex-col border-r border-slate-200 bg-navy-950 transition-all duration-200 ease-in-out",
+        "flex flex-col border-r border-navy-800 transition-all duration-200 ease-in-out",
+        "bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900",
         collapsed ? "w-16" : "w-60"
       )}
     >
       {/* Logo */}
       <div className={cn(
-        "flex items-center justify-between border-b border-navy-800 bg-white",
+        "flex items-center justify-between border-b border-[#f5e642]/30 bg-white",
         collapsed ? "h-16 px-2 justify-center" : "h-16 px-4"
       )}>
         {!collapsed && (
@@ -202,7 +204,7 @@ export function Sidebar({ userRoles, userName, userEmail }: SidebarProps) {
                       className={cn(
                         "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150",
                         (isActive || isChildActive)
-                          ? "bg-mdb-600 text-white shadow-sm"
+                          ? "bg-gradient-to-r from-[#e8187a] to-[#b5005e] text-white shadow-sm"
                           : "text-navy-300 hover:bg-navy-800 hover:text-white"
                       )}
                     >
@@ -236,7 +238,7 @@ export function Sidebar({ userRoles, userName, userEmail }: SidebarProps) {
                                 className={cn(
                                   "flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-150",
                                   childActive
-                                    ? "bg-navy-800 text-white font-medium"
+                                    ? "bg-navy-800 text-white font-medium border-l-2 border-[#f5e642]"
                                     : "text-navy-400 hover:bg-navy-800 hover:text-white"
                                 )}
                               >
@@ -256,7 +258,7 @@ export function Sidebar({ userRoles, userName, userEmail }: SidebarProps) {
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 group",
                       isActive
-                        ? "bg-mdb-600 text-white shadow-sm"
+                        ? "bg-gradient-to-r from-[#e8187a] to-[#b5005e] text-white shadow-sm"
                         : "text-navy-300 hover:bg-navy-800 hover:text-white"
                     )}
                   >
@@ -283,7 +285,7 @@ export function Sidebar({ userRoles, userName, userEmail }: SidebarProps) {
       </nav>
 
       {/* User section */}
-      <div className="border-t border-navy-800 p-3">
+      <div className="border-t border-[#f5e642]/20 p-3">
         {collapsed ? (
           <button
             onClick={() => setCollapsed(false)}
@@ -294,7 +296,7 @@ export function Sidebar({ userRoles, userName, userEmail }: SidebarProps) {
         ) : (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-700 text-xs font-bold text-navy-200">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8187a] text-xs font-bold text-white">
                 {userName
                   ?.split(" ")
                   .map((n) => n[0])

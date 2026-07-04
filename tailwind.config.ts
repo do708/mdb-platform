@@ -24,6 +24,24 @@ const config: Config = {
           900: "#00177a",
           950: "#000d4a",
         },
+        // MDB Geel (uit logo)
+        "mdb-yellow": {
+          DEFAULT: "#f5e642",
+          light: "#faf3a0",
+          dark: "#c9bb00",
+        },
+        // MDB Roze/Magenta (uit logo)
+        "mdb-pink": {
+          DEFAULT: "#e8187a",
+          light: "#f7a8cc",
+          dark: "#b5005e",
+        },
+        // MDB Cyaan/Blauw (uit logo)
+        "mdb-cyan": {
+          DEFAULT: "#00b4d8",
+          light: "#90e0ef",
+          dark: "#0077b6",
+        },
         navy: {
           50: "#f0f3fa",
           100: "#dde4f3",

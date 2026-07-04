@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { MDBTable } from "@/components/ui/MDBTable";
 import { MDBButton } from "@/components/ui/MDBButton";
 import { MDBInput } from "@/components/ui/MDBInput";
@@ -16,6 +16,7 @@ import {
   STATUS_COLORS,
   cn,
 } from "@/lib/utils";
+import toast from "react-hot-toast";
 import type { WorkOrderStatus } from "@/types";
 
 interface WorkOrderRow {
@@ -39,7 +40,9 @@ interface WorkOrdersClientProps {
 }
 
 const STATUS_OPTIONS: WorkOrderStatus[] = [
-  "DRAFT", "SUBMITTED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "APPROVED", "INVOICED", "CANCELLED",
+  "DRAFT", "NEW_REQUEST", "CONTACT_MADE", "APPOINTMENT_PLANNED", "WAITING_FOR_CLIENT",
+  "SCHEDULED", "IN_PROGRESS", "WERKBON_MISSING", "WERKBON_RECEIVED",
+  "READY_FOR_INVOICE", "INVOICED", "PAID", "CANCELLED",
 ];
 
 export function WorkOrdersClient({
@@ -48,12 +51,27 @@ export function WorkOrdersClient({
   canSeeAll,
 }: WorkOrdersClientProps) {
   const router = useRouter();
+  const [workOrders, setWorkOrders] = useState(initialData);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<WorkOrderStatus | "">("");
   const [customerFilter, setCustomerFilter] = useState("");
 
+  const deleteWorkOrder = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm("Werkbon verwijderen?")) return;
+    try {
+      const res = await fetch(`/api/workorders/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setWorkOrders(prev => prev.filter(wo => wo.id !== id));
+        toast.success("Werkbon verwijderd");
+      } else {
+        toast.error("Verwijderen mislukt");
+      }
+    } catch { toast.error("Verbindingsfout"); }
+  };
+
   const filtered = useMemo(() => {
-    return initialData.filter((wo) => {
+    return workOrders.filter((wo) => {
       if (search) {
         const q = search.toLowerCase();
         if (
@@ -66,7 +84,7 @@ export function WorkOrdersClient({
       if (customerFilter && wo.customer.id !== customerFilter) return false;
       return true;
     });
-  }, [initialData, search, statusFilter, customerFilter]);
+  }, [workOrders, search, statusFilter, customerFilter]);
 
   const columns: ColumnDef<WorkOrderRow, unknown>[] = [
     {
@@ -153,6 +171,21 @@ export function WorkOrdersClient({
         <span className="text-sm text-slate-400">
           {formatDate(row.original.createdAt)}
         </span>
+      ),
+    },
+    {
+      id: "delete",
+      header: "",
+      size: 40,
+      cell: ({ row }) => (
+        <button
+          type="button"
+          onClick={(e) => deleteWorkOrder(row.original.id, e)}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+          title="Verwijderen"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
       ),
     },
   ];

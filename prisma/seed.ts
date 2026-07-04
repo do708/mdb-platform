@@ -9,7 +9,7 @@ const CUSTOMER_PROFILES = [
   { code: "FI",  name: "First Impression",  displayName: "First Impression",  profileType: "First Impression",  formSchema: { sections: [] } },
   { code: "VM",  name: "Viewie Media",      displayName: "Viewie Media",      profileType: "Viewie",            formSchema: { sections: [] } },
   { code: "DA",  name: "Display4All",       displayName: "Display4All",       profileType: "Display4All",       formSchema: { sections: [] } },
-  { code: "ND",  name: "NDI ICT",           displayName: "NDI ICT",           profileType: "NDI ICT",           formSchema: { sections: [] } },
+  { code: "ND",  name: "NDI ICT Solutions",   displayName: "NDI ICT Solutions",   profileType: "NDI ICT Solutions",   formSchema: { sections: [] } },
   { code: "IC",  name: "IP Care",           displayName: "IP Care",           profileType: "IP Care",           formSchema: { sections: [] } },
   { code: "HF",  name: "Hofcon",            displayName: "Hofcon",            profileType: "Hofcon",            formSchema: { sections: [] } },
   { code: "VP",  name: "Virupa",            displayName: "Virupa",            profileType: "Virupa",            formSchema: { sections: [] } },
@@ -18,6 +18,7 @@ const CUSTOMER_PROFILES = [
   { code: "MB",  name: "Marketing in Beeld",displayName: "Marketing in Beeld",profileType: "Marketing in Beeld",formSchema: { sections: [] } },
   { code: "CS",  name: "Comsysco",          displayName: "Comsysco",          profileType: "Comsysco",          formSchema: { sections: [] } },
   { code: "HQ",  name: "HQ Healthcare",     displayName: "HQ Healthcare",     profileType: "HQ Healthcare",     formSchema: { sections: [] } },
+  { code: "EV",  name: "eValue8",            displayName: "eValue8",            profileType: "eValue8",            formSchema: { sections: [] } },
   { code: "MDB", name: "MDB Networks",      displayName: "MDB Networks",      profileType: "MDB Networks",      formSchema: { sections: [] } },
 ];
 

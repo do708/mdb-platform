@@ -263,18 +263,20 @@ model WorkOrderEngineer {
 }
 
 model WorkOrderHours {
-  id          String    @id @default(cuid())
-  workOrderId String
-  date        DateTime  @default(now())
-  startTime   String?   // "08:00"
-  endTime     String?   // "17:00"
-  hoursWorked Decimal   @db.Decimal(5, 2)
-  travelTime  Decimal   @default(0) @db.Decimal(5, 2)
-  kilometers  Decimal   @default(0) @db.Decimal(8, 2)
-  hotel       Boolean   @default(false)
-  hotelCost   Decimal?  @db.Decimal(8, 2)
-  notes       String?
-  engineerId  String?
+  id               String    @id @default(cuid())
+  workOrderId      String
+  date             DateTime  @default(now())
+  startTime        String?
+  endTime          String?
+  hoursWorked      Decimal   @db.Decimal(5, 2)
+  travelTime       Decimal   @default(0) @db.Decimal(5, 2)
+  kilometers       Decimal   @default(0) @db.Decimal(8, 2)
+  hotel            Boolean   @default(false)
+  hotelCost        Decimal?  @db.Decimal(8, 2)
+  betaaldParkeren  Boolean   @default(false)
+  parkerenBedrag   Decimal?  @db.Decimal(8, 2)
+  notes            String?
+  engineerId       String?
 
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
 
@@ -699,12 +701,17 @@ model Sequence {
 
 enum WorkOrderStatus {
   DRAFT
-  SUBMITTED
+  NEW_REQUEST
+  CONTACT_MADE
+  APPOINTMENT_PLANNED
+  WAITING_FOR_CLIENT
   SCHEDULED
   IN_PROGRESS
-  COMPLETED
-  APPROVED
+  WERKBON_MISSING
+  WERKBON_RECEIVED
+  READY_FOR_INVOICE
   INVOICED
+  PAID
   CANCELLED
 }
 

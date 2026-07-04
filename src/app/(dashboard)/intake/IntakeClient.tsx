@@ -130,20 +130,15 @@ export function IntakeClient({ initialForms }: IntakeClientProps) {
         title="PLUS Intake"
         description={`${filtered.length} formulieren`}
         actions={
-          <div className="flex items-center gap-2">
-            <MDBButton
-              variant="primary"
-              leftIcon={<FileInput />}
-              onClick={() => router.push("/intake/plus")}
-            >
+          <div className="flex items-center gap-2 flex-wrap">
+            <MDBButton variant="primary" leftIcon={<FileInput />} onClick={() => router.push("/intake/plus")}>
               PLUS Plaatsbepaling
             </MDBButton>
-            <MDBButton
-              variant="secondary"
-              leftIcon={<FileInput />}
-              onClick={() => router.push("/intake/plus-oplevering")}
-            >
+            <MDBButton variant="secondary" leftIcon={<FileInput />} onClick={() => router.push("/intake/plus-oplevering")}>
               PLUS Oplevering
+            </MDBButton>
+            <MDBButton variant="secondary" leftIcon={<FileInput />} onClick={() => router.push("/intake/evalue8")}>
+              eValue8 Oplevering
             </MDBButton>
             <MDBButton variant="ghost" leftIcon={<Plus />} onClick={() => setShowNew(true)}>
               Overig

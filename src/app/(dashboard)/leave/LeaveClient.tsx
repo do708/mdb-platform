@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Plus, Search, Check, X, Calendar } from "lucide-react";
+import { Plus, Search, Check, X, Calendar, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -68,6 +68,19 @@ export function LeaveClient({ initialRequests, canSeeAll }: LeaveClientProps) {
   const [statusFilter, setStatusFilter] = useState<LeaveStatus | "">("");
   const [showNew, setShowNew] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const deleteRequest = async (id: string) => {
+    if (!confirm("Verlofaanvraag verwijderen?")) return;
+    try {
+      const res = await fetch(`/api/leave/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setRequests(prev => prev.filter(r => r.id !== id));
+        toast.success("Verlofaanvraag verwijderd");
+      } else {
+        toast.error("Verwijderen mislukt");
+      }
+    } catch { toast.error("Verbindingsfout"); }
+  };
 
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<CreateLeaveData>({
     resolver: zodResolver(createSchema),
@@ -174,6 +187,20 @@ export function LeaveClient({ initialRequests, canSeeAll }: LeaveClientProps) {
         ) : null
       ),
     }] : []),
+    {
+      id: "delete",
+      header: "",
+      cell: ({ row }: { row: { original: LeaveRow } }) => (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); deleteRequest(row.original.id); }}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+          title="Verwijderen"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      ),
+    },
   ];
 
   const pendingCount = requests.filter((r) => r.status === "PENDING").length;

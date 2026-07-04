@@ -21,6 +21,7 @@ const indoorSchermSchema = z.object({
   serienummer: z.string().optional(),
   bevestiging: z.string().default(""),
   lengteBuis: z.string().optional(),
+  orientatie: z.string().default(""),
   heeftScherm: z.boolean().default(false),
   heeftPlayer: z.boolean().default(false),
   opmerking: z.string().optional(),
@@ -192,13 +193,14 @@ function IndoorSchermPanel({ onAdd }: { onAdd: (s: z.infer<typeof indoorSchermSc
   const [serienummer, setSerienummer] = useState("");
   const [bevestiging, setBevestiging] = useState("");
   const [lengteBuis, setLengteBuis] = useState("");
+  const [orientatie, setOrientatie] = useState("");
   const [heeftScherm, setHeeftScherm] = useState(false);
   const [heeftPlayer, setHeeftPlayer] = useState(false);
 
   const add = () => {
     if (!zone) return;
-    onAdd({ zone, serienummer, bevestiging, lengteBuis, heeftScherm, heeftPlayer });
-    setZone(""); setSerienummer(""); setBevestiging(""); setLengteBuis(""); setHeeftScherm(false); setHeeftPlayer(false);
+    onAdd({ zone, serienummer, bevestiging, lengteBuis, orientatie, heeftScherm, heeftPlayer });
+    setZone(""); setSerienummer(""); setBevestiging(""); setLengteBuis(""); setOrientatie(""); setHeeftScherm(false); setHeeftPlayer(false);
     setOpen(false);
   };
 
@@ -232,6 +234,14 @@ function IndoorSchermPanel({ onAdd }: { onAdd: (s: z.infer<typeof indoorSchermSc
               </select>
             </div>
             <MDBInput label="Lengte buis (plafond)" placeholder="Bijv. 120 cm" value={lengteBuis} onChange={e => setLengteBuis(e.target.value)} className="text-xs h-8" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-600 mb-1 block">Oriëntatie</label>
+            <select value={orientatie} onChange={e => setOrientatie(e.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-mdb-500">
+              <option value="">—</option>
+              <option value="Landscape">Landscape</option>
+              <option value="Portrait">Portrait</option>
+            </select>
           </div>
           {/* Scherm / Player checkboxen */}
           <div className="flex items-center gap-6 border-t border-blue-200 pt-3">
@@ -438,18 +448,6 @@ export function PLUSOpLeveringForm({ currentUserName }: { currentUserName: strin
         <MDBCard padding="md">
           <MDBCardHeader title="Uitvoering" border />
           <div className="space-y-3">
-            <div>
-              <label className="text-sm font-medium text-slate-700 mb-2 block">Monteur(s) <span className="text-danger-500">*</span></label>
-              <div className="grid grid-cols-2 gap-2">
-                {MONTEURS.map(naam => (
-                  <label key={naam} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 transition-colors text-sm ${selectedMonteurs.includes(naam) ? "border-mdb-300 bg-mdb-50 font-medium text-mdb-800" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
-                    <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-mdb-600" checked={selectedMonteurs.includes(naam)} onChange={() => toggleMonteur(naam)} />
-                    {naam}
-                  </label>
-                ))}
-              </div>
-              {errors.monteurs && <p className="mt-1 text-xs text-danger-600">{errors.monteurs.message}</p>}
-            </div>
             <MDBInput label="Uitvoerdatum" type="date" isRequired {...register("uitvoerdatum")} />
             <MDBInput label="Type werkzaamheden" {...register("typeWerkzaamheden")} />
             <MDBInput label="Project nummer" placeholder="Bijv. #INC-35875" {...register("projectNummer")} />
@@ -590,6 +588,7 @@ export function PLUSOpLeveringForm({ currentUserName }: { currentUserName: strin
                   <th className="px-3 py-2 text-left text-xs font-semibold text-blue-700 uppercase min-w-[160px]">Serienummer</th>
                   <th className="px-3 py-2 text-left text-xs font-semibold text-blue-700 uppercase min-w-[160px]">Bevestiging</th>
                   <th className="px-3 py-2 text-left text-xs font-semibold text-blue-700 uppercase w-28">Lengte buis</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-blue-700 uppercase w-28">Oriëntatie</th>
                   <th className="px-3 py-2 text-center text-xs font-semibold text-blue-700 uppercase w-20">Scherm</th>
                   <th className="px-3 py-2 text-center text-xs font-semibold text-blue-700 uppercase w-20">Player</th>
                   <th className="w-10 px-3 py-2" />
@@ -611,6 +610,13 @@ export function PLUSOpLeveringForm({ currentUserName }: { currentUserName: strin
                       </MDBSelect>
                     </td>
                     <td className="px-3 py-2"><MDBInput placeholder="Bijv. 120 cm" {...register(`indoorSchermen.${index}.lengteBuis`)} className="h-8 text-xs w-24" /></td>
+                    <td className="px-3 py-2">
+                      <select {...register(`indoorSchermen.${index}.orientatie`)} className="h-8 w-28 rounded-lg border border-slate-200 bg-white px-2 text-xs focus:outline-none focus:ring-1 focus:ring-mdb-500">
+                        <option value="">—</option>
+                        <option value="Landscape">Landscape</option>
+                        <option value="Portrait">Portrait</option>
+                      </select>
+                    </td>
                     <td className="px-3 py-2 text-center">
                       <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-blue-600"
                         {...register(`indoorSchermen.${index}.heeftScherm`)} />

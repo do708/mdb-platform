@@ -9,9 +9,11 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      allowedOrigins: ["localhost:3000"],
+      allowedOrigins: ["localhost:3000", "192.168.1.222:3000"],
+      bodySizeLimit: "50mb",
     },
   },
+  serverExternalPackages: ["puppeteer"],
   images: {
     remotePatterns: [
       {

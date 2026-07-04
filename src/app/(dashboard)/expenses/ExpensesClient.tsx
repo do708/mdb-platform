@@ -141,6 +141,20 @@ export function ExpensesClient({ initialExpenses, canSeeAll }: ExpensesClientPro
   const [statusFilter, setStatusFilter] = useState<ExpenseStatus | "">("");
   const [showNew, setShowNew] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [expenses, setExpenses] = useState(initialExpenses);
+
+  const deleteExpense = async (id: string) => {
+    if (!confirm("Declaratie verwijderen?")) return;
+    try {
+      const res = await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setExpenses(prev => prev.filter(e => e.id !== id));
+        toast.success("Declaratie verwijderd");
+      } else {
+        toast.error("Verwijderen mislukt");
+      }
+    } catch { toast.error("Verbindingsfout"); }
+  };
 
   const { register, handleSubmit, control, reset, watch, setValue, formState: { errors } } = useForm<CreateExpenseData>({
     resolver: zodResolver(createSchema),
@@ -155,14 +169,14 @@ export function ExpensesClient({ initialExpenses, canSeeAll }: ExpensesClientPro
   const items = watch("items");
   const totalAmount = items?.reduce((s, i) => s + (Number(i.amount) || 0), 0) ?? 0;
 
-  const filtered = useMemo(() => initialExpenses.filter((e) => {
+  const filtered = useMemo(() => expenses.filter((e) => {
     if (search) {
       const q = search.toLowerCase();
       if (!e.description.toLowerCase().includes(q) && !e.claimNumber.toLowerCase().includes(q)) return false;
     }
     if (statusFilter && e.status !== statusFilter) return false;
     return true;
-  }), [initialExpenses, search, statusFilter]);
+  }), [expenses, search, statusFilter]);
 
   const createExpense = async (data: CreateExpenseData) => {
     setIsSubmitting(true);
@@ -222,6 +236,20 @@ export function ExpensesClient({ initialExpenses, canSeeAll }: ExpensesClientPro
       header: "Ingediend door",
       cell: ({ row }: { row: { original: ExpenseRow } }) => <span className="text-sm text-slate-600">{row.original.createdBy.name ?? "—"}</span>,
     }] : []),
+    {
+      id: "delete",
+      header: "",
+      cell: ({ row }: { row: { original: ExpenseRow } }) => (
+        <button
+          type="button"
+          onClick={() => deleteExpense(row.original.id)}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+          title="Verwijderen"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      ),
+    },
   ];
 
   return (

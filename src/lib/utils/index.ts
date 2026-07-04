@@ -114,13 +114,22 @@ export function capitalize(str: string): string {
 
 export const STATUS_LABELS: Record<string, string> = {
   DRAFT: "Concept",
-  SUBMITTED: "Ingediend",
+  NEW_REQUEST: "Nieuwe aanvraag",
+  CONTACT_MADE: "Contact opgenomen",
+  APPOINTMENT_PLANNED: "Afspraak gepland",
+  WAITING_FOR_CLIENT: "Wachten op klant",
   SCHEDULED: "Gepland",
   IN_PROGRESS: "In uitvoering",
+  WERKBON_MISSING: "Werkbon ontbreekt",
+  WERKBON_RECEIVED: "Werkbon ontvangen",
+  READY_FOR_INVOICE: "Gereed voor factuur",
+  INVOICED: "Gefactureerd",
+  PAID: "Betaald",
+  CANCELLED: "Geannuleerd",
+  // Overige
+  SUBMITTED: "Ingediend",
   COMPLETED: "Voltooid",
   APPROVED: "Goedgekeurd",
-  INVOICED: "Gefactureerd",
-  CANCELLED: "Geannuleerd",
   CONFIRMED: "Bevestigd",
   SHIPPED: "Verzonden",
   DELIVERED: "Afgeleverd",
@@ -129,36 +138,34 @@ export const STATUS_LABELS: Record<string, string> = {
   DONE: "Klaar",
   PENDING: "In behandeling",
   REJECTED: "Afgewezen",
-  PAID: "Betaald",
   ARCHIVED: "Gearchiveerd",
-};
-
-export const PRIORITY_LABELS: Record<string, string> = {
-  LOW: "Laag",
-  NORMAL: "Normaal",
-  HIGH: "Hoog",
-  URGENT: "Urgent",
 };
 
 export const STATUS_COLORS: Record<string, string> = {
   DRAFT: "bg-slate-100 text-slate-700",
-  SUBMITTED: "bg-blue-100 text-blue-700",
+  NEW_REQUEST: "bg-blue-100 text-blue-700",
+  CONTACT_MADE: "bg-cyan-100 text-cyan-700",
+  APPOINTMENT_PLANNED: "bg-violet-100 text-violet-700",
+  WAITING_FOR_CLIENT: "bg-orange-100 text-orange-700",
   SCHEDULED: "bg-purple-100 text-purple-700",
   IN_PROGRESS: "bg-yellow-100 text-yellow-700",
+  WERKBON_MISSING: "bg-red-100 text-red-700",
+  WERKBON_RECEIVED: "bg-emerald-100 text-emerald-700",
+  READY_FOR_INVOICE: "bg-teal-100 text-teal-700",
+  INVOICED: "bg-indigo-100 text-indigo-700",
+  PAID: "bg-green-100 text-green-700",
+  CANCELLED: "bg-red-100 text-red-700",
+  SUBMITTED: "bg-blue-100 text-blue-700",
   COMPLETED: "bg-green-100 text-green-700",
   APPROVED: "bg-emerald-100 text-emerald-700",
-  INVOICED: "bg-indigo-100 text-indigo-700",
-  CANCELLED: "bg-red-100 text-red-700",
   CONFIRMED: "bg-blue-100 text-blue-700",
   SHIPPED: "bg-orange-100 text-orange-700",
   DELIVERED: "bg-green-100 text-green-700",
   TODO: "bg-slate-100 text-slate-700",
-  IN_PROGRESS2: "bg-yellow-100 text-yellow-700",
   REVIEW: "bg-purple-100 text-purple-700",
   DONE: "bg-green-100 text-green-700",
   PENDING: "bg-yellow-100 text-yellow-700",
   REJECTED: "bg-red-100 text-red-700",
-  PAID: "bg-green-100 text-green-700",
 };
 
 export const PRIORITY_COLORS: Record<string, string> = {
