@@ -46,3 +46,5 @@ prisma/migrations/.gitkeep
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+.vercel
+.env*
